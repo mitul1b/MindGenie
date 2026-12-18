@@ -1,0 +1,471 @@
+@import url("https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Baloo+Da+2:wght@600;700;800&display=swap");
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --gold: #f5c542;
+  --gold-soft: #ffe29a;
+  --violet: #7c3aed;
+  --ink: #17102e;
+  --card: rgba(255, 255, 255, 0.08);
+  --card-border: rgba(255, 255, 255, 0.16);
+  --text: #f6f2ff;
+  --muted: #c9bfe8;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  font-family: "Hind Siliguri", "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(245, 197, 66, 0.22), transparent 60%),
+    radial-gradient(900px 700px at -10% 110%, rgba(124, 58, 237, 0.45), transparent 60%),
+    linear-gradient(160deg, #12082e 0%, #241047 45%, #3b1470 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+.stars {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 12% 22%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 78% 12%, #ffe29a 50%, transparent 51%),
+    radial-gradient(2px 2px at 34% 68%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 62% 44%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 90% 58%, #ffe29a 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 22% 86%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 48% 30%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 5% 52%, #ffe29a 50%, transparent 51%);
+  opacity: 0.75;
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from { opacity: 0.45; }
+  to { opacity: 0.9; }
+}
+
+.wrap {
+  position: relative;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 16px 56px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.logo {
+  font-family: "Baloo Da 2", "Hind Siliguri", sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.logo .gold {
+  color: var(--gold);
+}
+
+.lang-toggle {
+  display: flex;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lang-toggle button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  padding: 7px 16px;
+  cursor: pointer;
+}
+
+.lang-toggle button.active {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.hero {
+  text-align: center;
+  padding: 10px 0 4px;
+}
+
+.hero h1 {
+  font-family: "Baloo Da 2", "Hind Siliguri", sans-serif;
+  font-size: clamp(34px, 7vw, 56px);
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.hero h1 .gold {
+  color: var(--gold);
+  text-shadow: 0 0 26px rgba(245, 197, 66, 0.45);
+}
+
+.hero p {
+  color: var(--muted);
+  font-size: clamp(16px, 2.6vw, 20px);
+  margin-top: 10px;
+}
+
+.genie-stage {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 2px;
+}
+
+.genie-float {
+  animation: floaty 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.45));
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-14px) rotate(1deg); }
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+  padding: 26px 24px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  margin-top: 18px;
+}
+
+.howto {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.howto div {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 16px 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.howto b {
+  display: block;
+  color: var(--gold-soft);
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+
+.btn {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: 999px;
+  padding: 14px 34px;
+  font-size: 19px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.btn:active { transform: translateY(0); }
+
+.btn-gold {
+  background: linear-gradient(135deg, #ffd964, #f0a832);
+  color: var(--ink);
+  box-shadow: 0 12px 30px rgba(240, 168, 50, 0.4);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--card-border);
+  padding: 10px 22px;
+  font-size: 16px;
+}
+
+.center { text-align: center; }
+.mt { margin-top: 20px; }
+
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.progress > div {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--violet), var(--gold));
+  transition: width 0.45s ease;
+}
+
+.kind-hint {
+  display: table;
+  margin: 14px auto 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, 0.14);
+  border: 1px solid rgba(245, 197, 66, 0.45);
+  color: var(--gold-soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.question {
+  font-family: "Baloo Da 2", "Hind Siliguri", sans-serif;
+  font-size: clamp(24px, 5vw, 36px);
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.35;
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pop 0.35s ease;
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.answer-btn {
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+  border: 0;
+  border-radius: 16px;
+  padding: 16px 6px;
+  cursor: pointer;
+  transition: transform 0.13s ease, filter 0.13s ease;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3);
+}
+
+.answer-btn:hover { transform: translateY(-3px); filter: brightness(1.1); }
+
+.a-yes { background: linear-gradient(160deg, #22c55e, #15803d); }
+.a-probablyYes { background: linear-gradient(160deg, #84cc16, #4d7c0f); }
+.a-dontKnow { background: linear-gradient(160deg, #64748b, #334155); }
+.a-probablyNo { background: linear-gradient(160deg, #f97316, #c2410c); }
+.a-no { background: linear-gradient(160deg, #ef4444, #b91c1c); }
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+  gap: 10px;
+}
+
+.confidence {
+  color: var(--gold-soft);
+  font-weight: 700;
+}
+
+.guess-photo {
+  width: 220px;
+  height: 260px;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 20px;
+  border: 3px solid var(--gold);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  background: #2a1656;
+}
+
+.avatar-fallback {
+  width: 220px;
+  height: 260px;
+  border-radius: 20px;
+  border: 3px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Baloo Da 2", sans-serif;
+  font-size: 84px;
+  font-weight: 800;
+  color: var(--ink);
+  background: linear-gradient(150deg, #ffe29a, #f0a832 55%, #b45309);
+  margin: 0 auto;
+}
+
+.guess-name {
+  font-family: "Baloo Da 2", "Hind Siliguri", sans-serif;
+  font-size: clamp(28px, 6vw, 42px);
+  font-weight: 800;
+  margin-top: 16px;
+}
+
+.guess-desc {
+  color: var(--muted);
+  font-size: 18px;
+  margin-top: 6px;
+}
+
+.yesno {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.candidate {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  font: inherit;
+  color: var(--text);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.candidate:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold);
+}
+
+.candidate img,
+.candidate .mini-avatar {
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 12px;
+  background: #2a1656;
+}
+
+.candidate .mini-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--ink);
+  background: linear-gradient(150deg, #ffe29a, #f0a832);
+  font-family: "Baloo Da 2", sans-serif;
+}
+
+.candidate .cname {
+  font-weight: 700;
+  margin-top: 8px;
+  line-height: 1.3;
+}
+
+.candidate .cprob {
+  color: var(--gold-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.learn-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.learn-form label {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 15px;
+  display: grid;
+  gap: 6px;
+}
+
+.learn-form input,
+.learn-form select {
+  font: inherit;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+}
+
+.learn-form select option {
+  color: #111;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 30px;
+  line-height: 1.7;
+}
+
+.loading-lamp {
+  font-size: 64px;
+  animation: floaty 2s ease-in-out infinite;
+  display: inline-block;
+}
+
+.confetti {
+  font-size: 30px;
+  letter-spacing: 8px;
+  animation: pop 0.5s ease;
+}
+
+@media (max-width: 640px) {
+  .answers { grid-template-columns: repeat(2, 1fr); }
+  .answers .a-dontKnow { grid-column: span 2; order: 3; }
+  .howto { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .question { min-height: 84px; }
+}

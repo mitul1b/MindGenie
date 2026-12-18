@@ -1,0 +1,19 @@
+{
+  "name": "mindgenie",
+  "version": "3.2.0",
+  "private": true,
+  "type": "module",
+  "description": "MindGenie (মনের জিন) - a bilingual guessing game with 150,000 famous real people and fictional characters",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "fetch-data": "python3 scripts/fetch-v3-real.py && python3 scripts/fetch-v3-fictional.py",
+    "simulate": "node scripts/simulate.mjs",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "15.5.31",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  }
+}
