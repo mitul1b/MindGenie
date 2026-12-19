@@ -7,16 +7,11 @@
  * simulated separately, mirroring the game's first question
  * ("real or fictional?").
  */
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { loadPool } from "./load-data.mjs";
 import { Game, prepareData, matchState, BIRTH_KINDS } from "../lib/engine.js";
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const load = async (name) =>
-  JSON.parse(await readFile(path.join(ROOT, "public/data", name), "utf8"));
-const real = await load("real.json");
-const fictional = await load("fictional.json");
+const real = await loadPool("real");
+const fictional = await loadPool("fictional");
 
 const args = process.argv.slice(2);
 const argVal = (flag, dflt) => {
@@ -178,11 +173,11 @@ runNamed(realPrep, FAMOUS_REAL, "Famous real");
 runNamed(realPrep, BANGLADESHI, "Bangladeshi sample");
 runRandom(realPrep, realPrep.people.slice(0, 1000), "real top 1,000");
 runRandom(realPrep, realPrep.people.slice(0, 10000), "real top 10,000");
-runRandom(realPrep, realPrep.people, "real all 100,000");
+runRandom(realPrep, realPrep.people, `real all ${realPrep.people.length}`);
 // Bangladeshi additions: rows past the v2 60,000 whose country is Bangladesh
 const bdIdx = real.countries.findIndex((c) => c[0] === "Bangladesh");
 const bdPool = realPrep.people.filter(
-  (p) => p.index >= 60000 && p.countries.includes(bdIdx)
+  (p) => p.index >= 60000 && p.index < 100000 && p.countries.includes(bdIdx)
 );
 console.log(`Bangladeshi additions pool: ${bdPool.length}`);
 runRandom(realPrep, bdPool, "Bangladeshi additions");
@@ -190,10 +185,10 @@ runRandom(realPrep, bdPool, "Bangladeshi additions");
 const ficPrep = prepareData({ fictional });
 runNamed(ficPrep, FAMOUS_FICTIONAL, "Famous fictional");
 runRandom(ficPrep, ficPrep.people.slice(0, 1000), "fictional top 1,000");
-runRandom(ficPrep, ficPrep.people, "fictional all 50,000");
+runRandom(ficPrep, ficPrep.people, `fictional all ${ficPrep.people.length}`);
 
 const mixedPrep = prepareData({ real, fictional });
-runRandom(mixedPrep, mixedPrep.people, "mixed all 150,000");
+runRandom(mixedPrep, mixedPrep.people, `mixed all ${mixedPrep.people.length}`);
 
 console.log(`\n--- Question kinds (${gamesPlayed} games) ---`);
 const sorted = [...kindTotals.entries()].sort((a, b) => b[1] - a[1]);

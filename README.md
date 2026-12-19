@@ -4,14 +4,69 @@
 Think of a famous real person or fictional character — the genie asks questions and guesses who it is.
 
 - বাংলা + English (উপরে toggle আছে)
-- মোট **১,৫০,০০০ character**-এর database: **১,০০,০০০ বাস্তব ব্যক্তি**
-  (তার মধ্যে **১০,০০০ বাংলাদেশি**) + **৫০,০০০ কাল্পনিক চরিত্র**
+- মোট **২,০০,০০০ character**-এর database: **১,২৫,০০০ বাস্তব ব্যক্তি**
+  (তার মধ্যে **১০,০০০ বাংলাদেশি**) + **৭৫,০০০ কাল্পনিক চরিত্র**
   (anime/manga, movie/TV, cartoon, comics/superhero, game, বই)
 - খেলা শুরুতেই জিনের **প্রথম প্রশ্ন**: "তোমার চরিত্র কি বাস্তব মানুষ, নাকি কাল্পনিক?"
   উত্তরের পর শুধু ওই pool-এর data load হয়; "জানি না" বললে দুটো মিলিয়ে খেলে
 - সর্বোচ্চ ৩০টা প্রশ্ন, ৫টা উত্তর: হ্যাঁ / সম্ভবত হ্যাঁ / জানি না / সম্ভবত না / না
 - ভুল অনুমান হলে খেলা চলতে থাকে; শেষে জিনকে নতুন বাস্তব/কাল্পনিক চরিত্র
   শেখানোও যায় (শেখা চরিত্র browser-এর localStorage-এ থাকে)
+
+## v4-তে যা বদলাল
+
+- **১,৫০,০০০ → ২,০০,০০০ character।** বাস্তব ব্যক্তি ১,০০,০০০ থেকে
+  **১,২৫,০০০** (Pantheon ranking-এর পরের ২৫,০০০ জন, পূর্ণ
+  enrichmentসহ), কাল্পনিক চরিত্র ৫০,০০০ থেকে **৭৫,০০০**
+  (anime/manga ১৩,৮৫৫, movie/TV ২১,০০০, cartoon ৭,৫০০,
+  comics/superhero ৮,৬২৬, game ৯,০০০, বই ৭,৫০০, অন্যান্য ৭,৫১৯)।
+- **Guess আরও পরিষ্কার (গভীর quality pass):** fame prior tuning,
+  junk প্রশ্ন (URL, "list of...", অতি লম্বা label) বাদ, বাংলা label
+  পরিষ্কার ("fictional ninja" → "নিনজা")। মানুষের জানা প্রশ্ন আগে:
+  medium/দেশ/series/universe/দল বারবার জিজ্ঞেস করা যায়, কিন্তু
+  বিশ্ববিদ্যালয়/কর্মস্থল/পুরস্কারের মতো অখ্যাত প্রশ্নে hard cap;
+  sub-work series (নির্দিষ্ট movie/game) প্রশ্ন পেছনে। নতুন প্রশ্ন:
+  নামের চরিত্র কিনা (Doraemon/Shrek), পরিচিত কাজ (notable work),
+  একাধিক পরিচয় (সিনেমা+টিভি, অভিনয়+প্রযোজনা)। ভুল category
+  data থেকে ঠিক করা হয় (Rohit Sharma politician নয়, cricketer)।
+  Guess এখন আপেক্ষিক ব্যবধান দেখে করে, তাই কাছাকাছি প্রতিদ্বন্দ্বী
+  থাকলে অনুমান নষ্ট করে না। Branch lock আর জন্ম/যুগ প্রশ্নের cap
+  আগের মতোই কঠোর (গড় ০.৮/খেলা, সর্বোচ্চ ২)।
+- **বড় পরীক্ষা (simulation):** বিখ্যাত বাস্তব ১০০/১০০ (গড় ১২.০
+  প্রশ্ন), বাংলাদেশি ৩৬/৫০ (গড় ১৬.৯), বিখ্যাত কাল্পনিক ৯৯/১০১
+  (গড় ১১.৯)। "সম্ভবত/জানি না" মেশানো উত্তরে যথাক্রমে ৯৭%, ৬৬%,
+  ৯৭%। আগের নমুনায়: বাস্তব ২০/২০ (১০.৩), বাংলাদেশি ১০/১০
+  (১২.৮), কাল্পনিক ১৯/২০ (১১.০) — v3.2-এর চেয়ে সবই ভালো।
+  অখ্যাত tail এখনও কঠিন, সেটা data-র সীমা।
+- **ডাকনাম (alias):** কাল্পনিক চরিত্রদের ৩১%-এর alias data আছে,
+  guess screen-এ দেখায় — যেমন **Nagato (Pain)**, Light Yagami (Kira)।
+- **ছবি:** বাস্তব ব্যক্তিদের ৮১.০%, কাল্পনিকদের ১৯.৫%
+  (top-১,০০০ কাল্পনিকের ৯৪.৬%, top-৫,০০০-এর ৮৩.৭%);
+  বাংলাদেশিদের ৪৩.১%।
+- **Share-ready:** Open Graph/Twitter preview ছবি code দিয়ে render হয়
+  (`app/opengraph-image.js`, 1200×630; `app/twitter-image.js` একই ছবি
+  ব্যবহার করে), favicon (`app/icon.svg`), আর data shard-এর এক দিনের
+  browser cache — link share করলে সুন্দর preview দেখাবে, খেলা আবার
+  খুললে data নতুন করে download করতে হবে না।
+- **Data shard:** বড় dataset এক file-এ না রেখে ছোট ছোট shard-এ
+  ভাগ করা — `public/data/real-1.json` … `real-8.json` (প্রতিটা
+  ~৩.৮ MB) আর `fictional-1.json` (~৩.৪ MB), `fictional-3.json`
+  (~২.৪ MB), `fictional-2.json` (~৪.৬ MB)। খেলায় pool বেছে নিলে ওই
+  pool-এর shardগুলো parallel load হয়ে merge হয় (fictional-এর merge
+  ক্রম ১ → ৩ → ২, কারণ `fictional-2`-তে pool-এর শেষ অর্ধেক আছে);
+  dictionary (tags/countries ইত্যাদি) থাকে শুধু প্রথম shard-এ।
+  Shard এত ছোট রাখা হয়েছে কারণ GitHub push-এ বড় file (৫.৭৬ MB)
+  HTTP 413 দিয়ে reject হয়েছিল; binary file-ও চলবে না বলেই preview
+  ছবি code দিয়ে বানানো।
+- **Live update / push পদ্ধতি:** এই version GitHub repo-তে push করলেই
+  Vercel নিজে থেকে live site (mindgenie-lime.vercel.app) update করে
+  দেবে। প্রতিটা shard আলাদা push-এ, আর code/config/README/manifest
+  এক batch-এ। Repo-তে পুরনো `public/data/real.json` আর
+  `public/data/fictional.json` থেকে গেলে সেগুলো delete করে দিতে
+  হবে (নতুন code আর ওগুলো ব্যবহার করে না)।
+- Data আবার বানাতে: `npm run fetch-data`
+  (`fetch-v4-real.py` + `fetch-v4-fictional.py` + `enrich-images.py` +
+  `shard-data.mjs`, সব cache/resumeসহ)।
 
 ## v3.2-তে যা বদলাল
 
@@ -102,10 +157,10 @@ npm start
   (studio/publisher-এর) কাছেই থাকে। এই game ব্যক্তিগত/শিক্ষামূলক
   ব্যবহারের জন্য; প্রকাশ্যে বা বাণিজ্যিকভাবে ব্যবহারের আগে প্রতিটি
   ছবির অধিকার যাচাই করে নিও।
-- Data file: `public/data/real.json`, `public/data/fictional.json`,
-  `public/data/manifest.json` (compact schema প্রতিটা file-এর
-  `meta.schema`-তে লেখা আছে); internet ছাড়াও খেলা যায়, শুধু ছবির জন্য
-  internet লাগবে।
+- Data file: `public/data/real-1.json` … `real-8.json`,
+  `fictional-1.json`, `fictional-2.json`, `fictional-3.json` আর `manifest.json` (shard
+  তালিকা ও সংখ্যা; compact schema প্রতিটা shard-এর `meta.schema`-তে
+  লেখা আছে); internet ছাড়াও খেলা যায়, শুধু ছবির জন্য internet লাগবে।
 - সতর্কতা: ১০,০০০ বাংলাদেশি ও ৫০,০০০ কাল্পনিক চরিত্রের নিচের দিকে
   স্থানীয়/নিজ নিজ fan-দের কাছে পরিচিত চরিত্র আছেন — সবারই বিশ্বজোড়া
   খ্যাতি নেই, তাই অখ্যাতদের guess করা কঠিন হতে পারে।
@@ -113,9 +168,10 @@ npm start
 ## পরে data বাড়াতে/হালনাগাদ করতে চাইলে
 
 ```bash
-python3 scripts/fetch-v3-real.py        # ১,০০,০০০ বাস্তব ব্যক্তি
-python3 scripts/fetch-v3-fictional.py   # ৫০,০০০ কাল্পনিক চরিত্র
+python3 scripts/fetch-v4-real.py        # ১,২৫,০০০ বাস্তব ব্যক্তি
+python3 scripts/fetch-v4-fictional.py   # ৭৫,০০০ কাল্পনিক চরিত্র
 python3 scripts/enrich-images.py        # ছবির URL বাড়ানো (v3.2)
+node scripts/shard-data.mjs             # বড় file-কে shard-এ ভাগ করা
 ```
 
 সব network response `scripts/.cache`-এ cache থাকে, তাই মাঝপথে থামলে আবার
@@ -137,12 +193,15 @@ npm run simulate
 ## Project structure
 
 ```
-app/              Next.js page, layout, styles (জিনের SVG-ও page-এর ভেতরে)
+app/              Next.js page, layout, styles (জিনের SVG-ও page-এর ভেতরে),
+                  opengraph-image.js / twitter-image.js (share preview),
+                  icon.svg (favicon)
 lib/engine.js     Bayesian guessing engine (fame prior + information gain, দুই pool)
 lib/questions.js  বাংলা/English প্রশ্নের template
-public/data/      manifest.json, real.json, fictional.json dataset
-scripts/          fetch-v3-*.py (v3 data), enrich-images.py (ছবি),
-                  simulate.mjs + test-locks.mjs (পরীক্ষা)
+public/data/      manifest.json + dataset shard (real-1…8, fictional-1…3)
+scripts/          fetch-v4-*.py (v4 data), enrich-images.py (ছবি),
+                  shard-data.mjs + load-data.mjs (shard বানানো/পড়া),
+                  simulate.mjs + simulate-famous.mjs + test-locks.mjs (পরীক্ষা)
 ```
 
 MindGenie একটি মৌলিক খেলা — কোনো অন্য খেলার নাম, ছবি বা database ব্যবহার করা হয়নি।

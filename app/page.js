@@ -5,6 +5,20 @@ import { Game, prepareData, ANSWERS } from "../lib/engine";
 import { questionText, bnDigits } from "../lib/questions";
 
 const MAX_QUESTIONS = 30;
+// Dataset shards (see scripts/shard-data.mjs). The manifest lists the
+// same files; these defaults are the fallback if it fails to load.
+// Dictionaries live in the first shard of each pool. Fictional merge
+// order is 1 → 3 → 2 (fictional-2 holds the last half of the pool;
+// fictional-3 is the second quarter) — merging numerically would
+// scramble the fame ranking the engine's prior relies on.
+const DEFAULT_SHARDS = {
+  real: [
+    "real-1.json", "real-2.json", "real-3.json", "real-4.json",
+    "real-5.json", "real-6.json", "real-7.json", "real-8.json",
+  ],
+  fictional: ["fictional-1.json", "fictional-3.json", "fictional-2.json"],
+};
+const SHARD_MERGE_ORDER = { fictional: DEFAULT_SHARDS.fictional };
 const LEARNED_KEY = "mindgenie-learned-v3";
 const OLD_LEARNED_KEY = "mindgenie-learned-people";
 // Avatar colour/icon per fictional medium (anime, movie/TV, cartoon,
@@ -51,6 +65,9 @@ const KIND_HINT = {
   role: ["🦸", "ভূমিকা", "Role"],
   ability: ["⚡", "ক্ষমতা", "Power"],
   creator: ["✍️", "স্রষ্টা", "Creator"],
+  eponymous: ["⭐", "নামের চরিত্র কিনা", "Title character?"],
+  work: ["🎬", "পরিচিত কাজ", "Known work"],
+  combo: ["🧩", "একাধিক পরিচয়", "Multiple roles"],
   debutEra: ["⏳", "কোন যুগে এসেছে", "Debut era"],
 };
 
@@ -346,7 +363,8 @@ export default function Home() {
   const gameRef = useRef(null);
   const guessesMadeRef = useRef(0);
   const poolCacheRef = useRef({}); // poolChoice -> prepared
-  const rawCacheRef = useRef({}); // 'real'|'fictional' -> raw json
+  const rawCacheRef = useRef({}); // 'real'|'fictional' -> merged raw json
+  const manifestRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -354,12 +372,13 @@ export default function Home() {
       .then((r) => r.json())
       .then((json) => {
         if (cancelled) return;
+        manifestRef.current = json;
         setManifest(json);
         setScreen("home");
       })
       .catch(() => {
         if (!cancelled) {
-          setManifest({ total: 150000, real: 100000, fictional: 50000 });
+          setManifest({ total: 200000, real: 125000, fictional: 75000 });
           setScreen("home");
         }
       });
@@ -387,8 +406,29 @@ export default function Home() {
       if (poolCacheRef.current[choice]) return poolCacheRef.current[choice];
       const load = async (name) => {
         if (!rawCacheRef.current[name]) {
-          const r = await fetch(`/data/${name}.json`);
-          rawCacheRef.current[name] = await r.json();
+          // Fetch this pool's shards in parallel and merge them back
+          // into the single-object shape prepareData() expects.
+          let files =
+            manifestRef.current?.shards?.[name] || DEFAULT_SHARDS[name];
+          // The manifest lists shards numerically; merge in pool order
+          // (fictional: 1 → 3 → 2) so the fame ranking stays intact.
+          const order = SHARD_MERGE_ORDER[name];
+          if (order) {
+            files = [...files].sort(
+              (a, b) => order.indexOf(a) - order.indexOf(b)
+            );
+          }
+          const arrayKey = name === "real" ? "people" : "characters";
+          const shards = await Promise.all(
+            files.map(async (file) => {
+              const r = await fetch(`/data/${file}`);
+              if (!r.ok) throw new Error(`data shard ${file}: ${r.status}`);
+              return r.json();
+            })
+          );
+          const merged = { ...shards[0] };
+          merged[arrayKey] = shards.flatMap((s) => s[arrayKey]);
+          rawCacheRef.current[name] = merged;
         }
         return rawCacheRef.current[name];
       };
@@ -576,8 +616,15 @@ export default function Home() {
     setScreen("learned");
   };
 
-  const displayName = (person) =>
-    lang === "bn" ? person.nameBn || person.nameEn : person.nameEn;
+  const displayName = (person) => {
+    const base = lang === "bn" ? person.nameBn || person.nameEn : person.nameEn;
+    const alias = Array.isArray(person.alias) ? person.alias[0] : person.alias;
+    // Well-known alias (Nagato -> Pain) helps the user recognise the guess.
+    if (alias && !base.toLowerCase().includes(String(alias).toLowerCase())) {
+      return `${base} (${alias})`;
+    }
+    return base;
+  };
   const displayDesc = (person) =>
     lang === "bn" ? person.descBn || person.descEn : person.descEn;
 

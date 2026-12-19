@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><rect width="240" height="240" rx="48" fill="#2e1065"/>
+      <defs>
+        <linearGradient id="smoke" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#a78bfa" />
+          <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.15" />
+        </linearGradient>
+        <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8be9d8" />
+          <stop offset="100%" stop-color="#2dd4bf" />
+        </linearGradient>
+        <linearGradient id="goldg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffe29a" />
+          <stop offset="100%" stop-color="#f0a832" />
+        </linearGradient>
+      </defs>
+      
+      <path d="M86 196 C70 214 96 222 112 214 C126 207 118 196 132 202 C150 210 168 198 154 188 L140 172 L100 172 Z" fill="url(#smoke)" />
+      
+      <path d="M74 176 C74 138 92 124 120 124 C148 124 166 138 166 176 C166 190 150 196 120 196 C90 196 74 190 74 176Z" fill="url(#skin)" />
+      
+      <path d="M88 132 L120 168 L152 132 L158 176 C158 188 140 194 120 194 C100 194 82 188 82 176Z" fill="#5b21b6" opacity="0.9" />
+      <path d="M88 132 L120 168 L152 132" stroke="url(#goldg)" stroke-width="6" fill="none" stroke-linecap="round" />
+      
+      <path d="M78 142 C52 150 40 132 46 114" stroke="#2dd4bf" stroke-width="17" fill="none" stroke-linecap="round" />
+      <path d="M162 142 C188 150 200 132 194 114" stroke="#2dd4bf" stroke-width="17" fill="none" stroke-linecap="round" />
+      <circle cx="46" cy="110" r="11" fill="#8be9d8" />
+      <circle cx="194" cy="110" r="11" fill="#8be9d8" />
+      
+      <circle cx="58" cy="140" r="9" fill="none" stroke="url(#goldg)" stroke-width="5" />
+      <circle cx="182" cy="140" r="9" fill="none" stroke="url(#goldg)" stroke-width="5" />
+      
+      <ellipse cx="120" cy="104" rx="52" ry="50" fill="url(#skin)" />
+      
+      <path d="M68 104 L44 92 L62 122Z" fill="#2dd4bf" />
+      <path d="M172 104 L196 92 L178 122Z" fill="#2dd4bf" />
+      
+      <path d="M92 138 C100 162 112 170 120 182 C128 170 140 162 148 138 C138 150 102 150 92 138Z" fill="#134e4a" opacity="0.85" />
+      
+      <ellipse cx="82" cy="128" rx="10" ry="6" fill="#f9a8d4" opacity="0.65" />
+      <ellipse cx="158" cy="128" rx="10" ry="6" fill="#f9a8d4" opacity="0.65" />
+      <ellipse cx="88" cy="106" rx="9" ry="11" fill="#fff"/><ellipse cx="152" cy="106" rx="9" ry="11" fill="#fff"/><circle cx="88" cy="108" r="4.5" fill="#3b1470"/><circle cx="152" cy="108" r="4.5" fill="#3b1470"/>
+      
+      <path d="M76 90 q12 -8 24 -2" stroke="#134e4a" stroke-width="5" fill="none" stroke-linecap="round" />
+      <path d="M140 88 q12 -6 24 2" stroke="#134e4a" stroke-width="5" fill="none" stroke-linecap="round" />
+      <path d="M100 142 q20 14 40 0" stroke="#3b1470" stroke-width="5" fill="none" stroke-linecap="round"/>
+      
+      <path d="M64 74 C64 34 92 20 120 20 C148 20 176 34 176 74 C176 86 150 92 120 92 C90 92 64 86 64 74Z" fill="#7c3aed" />
+      <path d="M64 74 C90 60 150 60 176 74 C176 86 150 92 120 92 C90 92 64 86 64 74Z" fill="#5b21b6" />
+      <path d="M84 34 C104 24 136 24 156 34" stroke="#a78bfa" stroke-width="6" fill="none" stroke-linecap="round" />
+      
+      <circle cx="120" cy="66" r="13" fill="url(#goldg)" />
+      <path d="M120 56 L128 66 L120 78 L112 66Z" fill="#e11d48" />
+      
+      <path d="M150 30 C168 6 190 4 198 10 C190 26 172 36 154 40Z" fill="#2dd4bf" />
+      
+      <g transform="translate(88 206)">
+        <ellipse cx="32" cy="16" rx="34" ry="10" fill="url(#goldg)" />
+        <path d="M62 12 L84 4 L66 20Z" fill="#f0a832" />
+        <path d="M2 12 C-10 6 -12 -4 -4 -8" stroke="#f0a832" stroke-width="5" fill="none" stroke-linecap="round" />
+        <rect x="24" y="2" width="16" height="7" rx="3" fill="#b45309" />
+      </g>
+      
+      <path d="M36 52 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z" fill="#f5c542" />
+      <path d="M204 70 l2.5 7 7 2.5 -7 2.5 -2.5 7 -2.5 -7 -7 -2.5 7 -2.5Z" fill="#ffe29a" />
+      <path d="M196 160 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z" fill="#f5c542" />
+    </svg>

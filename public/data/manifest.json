@@ -1,1 +1,1 @@
-{"total":150000,"real":100000,"fictional":50000,"version":3}
+{"total":200000,"real":125000,"fictional":75000,"version":4,"shards":{"real":["real-1.json","real-2.json","real-3.json","real-4.json","real-5.json","real-6.json","real-7.json","real-8.json"],"fictional":["fictional-1.json","fictional-2.json","fictional-3.json"]},"shardCounts":{"real":[11105,16541,17070,16290,15164,17271,16127,15432],"fictional":[18750,37500,18750]}}

@@ -9,9 +9,7 @@
  *
  * Usage: node scripts/test-locks.mjs   (exit 1 on any failure)
  */
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { loadPool } from "./load-data.mjs";
 import {
   Game,
   prepareData,
@@ -22,11 +20,8 @@ import {
 } from "../lib/engine.js";
 import { questionText } from "../lib/questions.js";
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const load = async (name) =>
-  JSON.parse(await readFile(path.join(ROOT, "public/data", name), "utf8"));
-const real = await load("real.json");
-const fictional = await load("fictional.json");
+const real = await loadPool("real");
+const fictional = await loadPool("fictional");
 const realPrep = prepareData({ real });
 const ficPrep = prepareData({ fictional });
 

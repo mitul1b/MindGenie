@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-MindGenie v3.2 image enrichment.
+MindGenie image enrichment (v3.2, extended for v4).
 
 Fills missing character/person images with *URLs only* (nothing is
 downloaded or bundled):
@@ -52,7 +52,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "scripts", ".cache", "image-enrich")
-UA = "MindGenieDataset/3.2 (educational guessing-game project)"
+UA = "MindGenieDataset/4.0 (educational guessing-game project)"
 SPARQL = "https://query-next.wikidata.org/sparql"  # WDQS v2 (QLever)
 PREFIX = (
     "PREFIX wd: <http://www.wikidata.org/entity/>\n"
@@ -572,18 +572,23 @@ def main():
         key=lambda r: -r[7])
     bd_missing = sorted((r for r in bd_rows if not r[9]),
                         key=lambda r: -r[8])
+    # v4: the newly added real segment (rows past the v3 100,000)
+    # also gets Wikipedia lead images where P18 was missing.
+    real_new_missing = sorted(
+        (r for r in people[100000:] if not r[9]), key=lambda r: -r[8])
     print(f"targets: fictional missing {len(fic_missing)}, "
           f"fictional poor-image {len(fic_poor)}, "
-          f"Bangladeshi missing {len(bd_missing)}", flush=True)
+          f"Bangladeshi missing {len(bd_missing)}, "
+          f"v4 real missing {len(real_new_missing)}", flush=True)
 
     found = {}  # qid -> (url, source)
 
     # Phase 1: en/bn Wikipedia lead images.
-    target_qids = [r[0] for r in fic_missing + fic_poor + bd_missing]
+    target_qids = [r[0] for r in fic_missing + fic_poor + bd_missing + real_new_missing]
     sitelinks = sparql_sitelinks(target_qids, ["en", "bn"], "enbn")
     for lang_order, rows, img_idx in (
             (["en", "bn"], fic_missing + fic_poor, 8),
-            (["en", "bn"], bd_missing, 9)):
+            (["en", "bn"], bd_missing + real_new_missing, 9)):
         remaining = [r for r in rows if r[0] not in found]
         for lang in lang_order:
             titles = {}
@@ -689,7 +694,7 @@ def main():
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     fic["meta"]["coverage"]["withImage"] = after["fictional"]["pct"]
     fic["meta"]["imageEnrichment"] = {
-        "at": now, "version": "3.2",
+        "at": now, "version": "4.0",
         "note": ("Lead-image URLs from Wikipedia (pilicense=any; many "
                  "are non-free fair-use thumbnails, rights stay with "
                  "the original owners) and MyAnimeList via Jikan; "
@@ -701,7 +706,7 @@ def main():
         real["meta"]["coverageBangladeshi"]["withImage"] = (
             after["bangladeshi"]["pct"])
     real["meta"]["imageEnrichment"] = {
-        "at": now, "version": "3.2",
+        "at": now, "version": "4.0",
         "note": ("Lead-image URLs from English/Bangla Wikipedia "
                  "(pilicense=any); URLs only, nothing bundled."),
         "bangladeshiCoverage": after["bangladeshi"],

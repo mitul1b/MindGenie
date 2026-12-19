@@ -1,15 +1,16 @@
 {
   "name": "mindgenie",
-  "version": "3.2.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
-  "description": "MindGenie (মনের জিন) - a bilingual guessing game with 150,000 famous real people and fictional characters",
+  "description": "MindGenie (মনের জিন) - a bilingual guessing game with 200,000 famous real people and fictional characters",
   "scripts": {
     "build": "next build",
     "dev": "next dev",
-    "fetch-data": "python3 scripts/fetch-v3-real.py && python3 scripts/fetch-v3-fictional.py",
+    "fetch-data": "python3 scripts/fetch-v4-real.py && python3 scripts/fetch-v4-fictional.py && python3 scripts/enrich-images.py && node scripts/shard-data.mjs",
     "simulate": "node scripts/simulate.mjs",
-    "start": "next start"
+    "start": "next start",
+    "shard-data": "node scripts/shard-data.mjs"
   },
   "dependencies": {
     "next": "15.5.31",
