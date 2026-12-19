@@ -1,24 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Game, prepareData, ANSWERS } from "../lib/engine";
-import { questionText, bnDigits } from "../lib/questions";
+import { bnDigits } from "../lib/questions";
 
 const MAX_QUESTIONS = 30;
-// Dataset shards (see scripts/shard-data.mjs). The manifest lists the
-// same files; these defaults are the fallback if it fails to load.
-// Dictionaries live in the first shard of each pool. Fictional merge
-// order is 1 → 3 → 2 (fictional-2 holds the last half of the pool;
-// fictional-3 is the second quarter) — merging numerically would
-// scramble the fame ranking the engine's prior relies on.
-const DEFAULT_SHARDS = {
-  real: [
-    "real-1.json", "real-2.json", "real-3.json", "real-4.json",
-    "real-5.json", "real-6.json", "real-7.json", "real-8.json",
-  ],
-  fictional: ["fictional-1.json", "fictional-3.json", "fictional-2.json"],
-};
-const SHARD_MERGE_ORDER = { fictional: DEFAULT_SHARDS.fictional };
+const ANSWERS = ["yes", "probablyYes", "dontKnow", "probablyNo", "no"];
+// v5 server-side: the dataset lives on the server. The client only
+// sends the pool + answer history and renders what comes back.
 const LEARNED_KEY = "mindgenie-learned-v3";
 const OLD_LEARNED_KEY = "mindgenie-learned-people";
 // Avatar colour/icon per fictional medium (anime, movie/TV, cartoon,
@@ -88,7 +76,10 @@ const TEXT = {
     firstReal: "🧑 বাস্তব মানুষ",
     firstFictional: "🦸 কাল্পনিক চরিত্র",
     firstDontKnow: "🤔 জানি না / দুটোই হতে পারে",
-    loadingPool: "জিন তথ্য গুছিয়ে নিচ্ছে...",
+    loadingPool: "জিন জেগে উঠছে…",
+    thinking: "জিন ভাবছে…",
+    loadError: "জিনের সঙ্গে যোগাযোগ হয়নি 😟 Internet connection দেখে আবার চেষ্টা করো।",
+    retry: "আবার চেষ্টা করো",
     question: (n, max) => `প্রশ্ন ${bnDigits(n)} / ${bnDigits(max)}`,
     confidence: (p) => `জিনের আত্মবিশ্বাস ${bnDigits(p)}%`,
     answers: {
@@ -150,7 +141,10 @@ const TEXT = {
     firstReal: "🧑 A real person",
     firstFictional: "🦸 A fictional character",
     firstDontKnow: "🤔 Don't know / could be either",
-    loadingPool: "The genie is gathering its thoughts...",
+    loadingPool: "The genie is waking up…",
+    thinking: "The genie is thinking…",
+    loadError: "Could not reach the genie 😟 Check your internet connection and try again.",
+    retry: "Try again",
     question: (n, max) => `Question ${n} / ${max}`,
     confidence: (p) => `Genie confidence ${p}%`,
     answers: {
@@ -341,7 +335,6 @@ export default function Home() {
   const t = TEXT[lang];
   const [manifest, setManifest] = useState(null);
   const [pool, setPool] = useState("mixed"); // real|fictional|mixed
-  const [prepared, setPrepared] = useState(null);
   const [screen, setScreen] = useState("loading"); // loading|home|first|loadingPool|playing|guess|correct|candidates|learn|learned
   const [question, setQuestion] = useState(null);
   const [guess, setGuess] = useState(null);
@@ -349,6 +342,8 @@ export default function Home() {
   const [finalPerson, setFinalPerson] = useState(null);
   const [questionsUsed, setQuestionsUsed] = useState(0);
   const [confidence, setConfidence] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [apiError, setApiError] = useState(false);
   const [learnForm, setLearnForm] = useState({
     name: "",
     pool: "real",
@@ -360,19 +355,34 @@ export default function Home() {
     medium: "0",
     series: "",
   });
-  const gameRef = useRef(null);
-  const guessesMadeRef = useRef(0);
-  const poolCacheRef = useRef({}); // poolChoice -> prepared
-  const rawCacheRef = useRef({}); // 'real'|'fictional' -> merged raw json
-  const manifestRef = useRef(null);
+  const historyRef = useRef([]); // [{key, answer}]
+  const rejectedRef = useRef([]); // qids of wrong guesses
+  const lastCallRef = useRef(null); // retry hook
+
+  // Characters the genie learned on this device (v3 format, with
+  // migration of v1/v2 learned real people). Sent with each request
+  // (capped server-side) so the server can merge them in.
+  const loadLearned = useCallback(() => {
+    try {
+      const v3 = JSON.parse(localStorage.getItem(LEARNED_KEY) || "[]");
+      if (Array.isArray(v3) && v3.length) return v3.slice(0, 50);
+      const old = JSON.parse(localStorage.getItem(OLD_LEARNED_KEY) || "[]");
+      if (Array.isArray(old))
+        return old.slice(0, 50).map((row) => ({ pool: "real", row }));
+    } catch {
+      /* ignore */
+    }
+    return [];
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/data/manifest.json")
+    // Metadata (counts + learn-form dictionaries); also warms the
+    // server-side dataset cache before the first game.
+    fetch("/api/game")
       .then((r) => r.json())
       .then((json) => {
         if (cancelled) return;
-        manifestRef.current = json;
         setManifest(json);
         setScreen("home");
       })
@@ -387,178 +397,109 @@ export default function Home() {
     };
   }, []);
 
-  // Characters the genie learned on this device (v3 format, with
-  // migration of v1/v2 learned real people).
-  const loadLearned = useCallback(() => {
-    try {
-      const v3 = JSON.parse(localStorage.getItem(LEARNED_KEY) || "[]");
-      if (Array.isArray(v3) && v3.length) return v3;
-      const old = JSON.parse(localStorage.getItem(OLD_LEARNED_KEY) || "[]");
-      if (Array.isArray(old)) return old.map((row) => ({ pool: "real", row }));
-    } catch {
-      /* ignore */
+  const applyResult = useCallback((data) => {
+    setQuestionsUsed(data.questionsUsed);
+    setConfidence(data.confidence);
+    if (data.type === "guess") {
+      setGuess({ person: data.person });
+      setScreen("guess");
+    } else if (data.type === "candidates") {
+      setCandidates(
+        data.candidates.map((person) => ({
+          person,
+          probability: person.probability || 0,
+        }))
+      );
+      setScreen("candidates");
+    } else {
+      setQuestion(data.question);
+      setScreen("playing");
     }
-    return [];
   }, []);
 
-  const fetchPool = useCallback(
+  // One small request per step: pool + history + rejected guesses.
+  const callGame = useCallback(
     async (choice) => {
-      if (poolCacheRef.current[choice]) return poolCacheRef.current[choice];
-      const load = async (name) => {
-        if (!rawCacheRef.current[name]) {
-          // Fetch this pool's shards in parallel and merge them back
-          // into the single-object shape prepareData() expects.
-          let files =
-            manifestRef.current?.shards?.[name] || DEFAULT_SHARDS[name];
-          // The manifest lists shards numerically; merge in pool order
-          // (fictional: 1 → 3 → 2) so the fame ranking stays intact.
-          const order = SHARD_MERGE_ORDER[name];
-          if (order) {
-            files = [...files].sort(
-              (a, b) => order.indexOf(a) - order.indexOf(b)
-            );
-          }
-          const arrayKey = name === "real" ? "people" : "characters";
-          const shards = await Promise.all(
-            files.map(async (file) => {
-              const r = await fetch(`/data/${file}`);
-              if (!r.ok) throw new Error(`data shard ${file}: ${r.status}`);
-              return r.json();
-            })
-          );
-          const merged = { ...shards[0] };
-          merged[arrayKey] = shards.flatMap((s) => s[arrayKey]);
-          rawCacheRef.current[name] = merged;
+      setBusy(true);
+      setApiError(false);
+      const run = async () => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 45000);
+        try {
+          const r = await fetch("/api/game", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              pool: choice,
+              history: historyRef.current,
+              rejected: rejectedRef.current,
+              learned: loadLearned(),
+            }),
+            signal: controller.signal,
+          });
+          if (!r.ok) throw new Error(`game api ${r.status}`);
+          applyResult(await r.json());
+        } catch {
+          setApiError(true);
+        } finally {
+          clearTimeout(timer);
+          setBusy(false);
         }
-        return rawCacheRef.current[name];
       };
-      const learned = loadLearned();
-      let real = null;
-      let fictional = null;
-      if (choice === "real" || choice === "mixed") {
-        const raw = await load("real");
-        const rows = learned.filter((l) => l.pool === "real").map((l) => l.row);
-        real = rows.length ? { ...raw, people: [...rows, ...raw.people] } : raw;
-      }
-      if (choice === "fictional" || choice === "mixed") {
-        const raw = await load("fictional");
-        const rows = learned
-          .filter((l) => l.pool === "fictional")
-          .map((l) => l.row);
-        fictional = rows.length
-          ? { ...raw, characters: [...rows, ...raw.characters] }
-          : raw;
-      }
-      const prep = prepareData({ real, fictional });
-      poolCacheRef.current[choice] = prep;
-      return prep;
+      lastCallRef.current = run;
+      await run();
     },
-    [loadLearned]
+    [applyResult, loadLearned]
   );
 
-  const advance = useCallback(() => {
-    const game = gameRef.current;
-    if (!game) return;
-    const top = game.topCandidates(1)[0];
-    setConfidence(top ? Math.round(top.probability * 100) : 0);
-    setQuestionsUsed(game.questionCount);
-    const guessCandidate =
-      guessesMadeRef.current < 3 ? game.shouldGuess() : null;
-    if (guessCandidate && game.questionCount >= 4) {
-      setGuess(guessCandidate);
-      setScreen("guess");
-      return;
-    }
-    if (game.questionCount >= MAX_QUESTIONS) {
-      setCandidates(game.topCandidates(8));
-      setScreen("candidates");
-      return;
-    }
-    const next = game.nextQuestion();
-    if (!next) {
-      // No branch-consistent question left: guess the leader before
-      // falling back to the candidates screen.
-      if (guessesMadeRef.current < 3 && top && game.questionCount >= 4) {
-        setGuess(top);
-        setScreen("guess");
-        return;
-      }
-      setCandidates(game.topCandidates(8));
-      setScreen("candidates");
-      return;
-    }
-    setQuestion(next);
-    setScreen("playing");
-  }, []);
-
-  // The genie's very first question: real or fictional?
   const startGame = useCallback(() => {
+    historyRef.current = [];
+    rejectedRef.current = [];
     setGuess(null);
     setFinalPerson(null);
+    setApiError(false);
     setScreen("first");
   }, []);
 
   const choosePool = useCallback(
     async (choice) => {
       setPool(choice);
+      historyRef.current = [];
+      rejectedRef.current = [];
+      setGuess(null);
+      setFinalPerson(null);
       setScreen("loadingPool");
-      try {
-        const prep = await fetchPool(choice);
-        setPrepared(prep);
-        gameRef.current = new Game(prep, { maxQuestions: MAX_QUESTIONS });
-        guessesMadeRef.current = 0;
-        setGuess(null);
-        setFinalPerson(null);
-        advance();
-      } catch {
-        setScreen("home");
-      }
+      await callGame(choice);
     },
-    [fetchPool, advance]
+    [callGame]
   );
 
-  const answer = (ans) => {
-    const game = gameRef.current;
-    if (!game || !question) return;
-    game.answer(question.key, ans);
-    advance();
+  const answer = async (ans) => {
+    if (!question || busy) return;
+    historyRef.current = [...historyRef.current, { key: question.key, answer: ans }];
+    await callGame(pool);
   };
 
-  const goBack = () => {
-    const game = gameRef.current;
-    if (!game) return;
-    if (game.undo()) {
-      const next = game.nextQuestion();
-      setQuestion(next);
-      setQuestionsUsed(game.questionCount);
-      const top = game.topCandidates(1)[0];
-      setConfidence(top ? Math.round(top.probability * 100) : 0);
-      setScreen("playing");
-    }
+  const goBack = async () => {
+    if (busy || !historyRef.current.length) return;
+    historyRef.current = historyRef.current.slice(0, -1);
+    await callGame(pool);
   };
 
   const guessRight = () => {
     setFinalPerson(guess.person);
-    setQuestionsUsed(gameRef.current.questionCount);
     setScreen("correct");
   };
 
-  const guessWrong = () => {
-    const game = gameRef.current;
-    guessesMadeRef.current++;
-    game.markGuessWrong(guess.person.index);
+  const guessWrong = async () => {
+    if (busy) return;
+    rejectedRef.current = [...rejectedRef.current, guess.person.qid];
     setGuess(null);
-    if (game.questionCount >= MAX_QUESTIONS || guessesMadeRef.current >= 3) {
-      setCandidates(game.topCandidates(8));
-      setScreen("candidates");
-    } else {
-      advance();
-    }
+    await callGame(pool);
   };
 
   const pickCandidate = (person) => {
     setFinalPerson(person);
-    setQuestionsUsed(gameRef.current.questionCount);
     setScreen("correct");
   };
 
@@ -586,6 +527,7 @@ export default function Home() {
           "",
           Number(learnForm.medium),
           [],
+          "",
         ]
       : [
           `local-${Date.now()}`,
@@ -603,6 +545,7 @@ export default function Home() {
           [],
           learnForm.category !== "" ? [Number(learnForm.category)] : [],
           [],
+          "",
         ];
     try {
       const learned = loadLearned();
@@ -611,7 +554,6 @@ export default function Home() {
     } catch {
       /* ignore */
     }
-    poolCacheRef.current = {}; // re-prepare with the learned character
     setFinalPerson({ nameEn: learnForm.name.trim(), nameBn: "" });
     setScreen("learned");
   };
@@ -717,11 +659,25 @@ export default function Home() {
             <div className="kind-hint">🧞 {lang === "bn" ? "প্রথম প্রশ্ন" : "First question"}</div>
             <div className="question">{t.firstQuestion}</div>
             {screen === "loadingPool" ? (
-              <p>
-                <span className="loading-lamp">🪔</span>
-                <br />
-                {t.loadingPool}
-              </p>
+              apiError ? (
+                <div>
+                  <p style={{ fontSize: 18 }}>{t.loadError}</p>
+                  <div className="center mt">
+                    <button
+                      className="btn btn-gold"
+                      onClick={() => lastCallRef.current?.()}
+                    >
+                      {t.retry}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p>
+                  <span className="loading-lamp">🪔</span>
+                  <br />
+                  {t.loadingPool}
+                </p>
+              )
             ) : (
               <div className="answers">
                 <button className="answer-btn a-yes" onClick={() => choosePool("real")}>
@@ -761,7 +717,7 @@ export default function Home() {
               </div>
             )}
             <div className="question" key={question.key + questionsUsed}>
-              {questionText(question.key, prepared?.data, lang, pool)}
+              {lang === "bn" ? question.textBn : question.textEn}
             </div>
             <div className="answers">
               {ANSWERS.map((ans) => (
@@ -769,13 +725,32 @@ export default function Home() {
                   key={ans}
                   className={`answer-btn a-${ans}`}
                   onClick={() => answer(ans)}
+                  disabled={busy}
                 >
                   {t.answers[ans]}
                 </button>
               ))}
             </div>
+            {(busy || apiError) && (
+              <p className="load-note center">
+                {apiError ? (
+                  <>
+                    {t.loadError}{" "}
+                    <button
+                      className="btn btn-ghost"
+                      style={{ padding: "2px 14px" }}
+                      onClick={() => lastCallRef.current?.()}
+                    >
+                      {t.retry}
+                    </button>
+                  </>
+                ) : (
+                  t.thinking
+                )}
+              </p>
+            )}
             <div className="controls">
-              <button className="btn btn-ghost" onClick={goBack} disabled={questionsUsed === 0}>
+              <button className="btn btn-ghost" onClick={goBack} disabled={questionsUsed === 0 || busy}>
                 {t.back}
               </button>
               <button className="btn btn-ghost" onClick={startGame}>
@@ -958,7 +933,7 @@ export default function Home() {
                   placeholder="1990"
                 />
               </label>
-              {learnForm.pool === "real" && prepared?.data?.real && (
+              {learnForm.pool === "real" && manifest?.countries && (
               <label>
                 {t.learnCountry}
                 <select
@@ -966,7 +941,7 @@ export default function Home() {
                   onChange={(e) => setLearnForm({ ...learnForm, country: e.target.value })}
                 >
                   <option value="">{t.choose}</option>
-                  {prepared.data.real.countries
+                  {manifest.countries
                     .map((c, i) => ({ label: lang === "bn" ? c[1] || c[0] : c[0], i }))
                     .sort((a, b) => a.label.localeCompare(b.label))
                     .map(({ label, i }) => (
@@ -976,7 +951,7 @@ export default function Home() {
               </label>
               )}
             </div>
-            {learnForm.pool === "real" && prepared?.data?.real && (
+            {learnForm.pool === "real" && manifest?.countries && (
               <label>
                 {t.learnCategory}
                 <select
@@ -984,7 +959,7 @@ export default function Home() {
                   onChange={(e) => setLearnForm({ ...learnForm, category: e.target.value })}
                 >
                   <option value="">{t.choose}</option>
-                  {prepared.data.real.categories.map((c, i) => (
+                  {manifest.categories.map((c, i) => (
                     <option key={i} value={i}>{lang === "bn" ? c[1] : c[0]}</option>
                   ))}
                 </select>

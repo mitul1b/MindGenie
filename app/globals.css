@@ -469,3 +469,15 @@ body {
   .form-grid { grid-template-columns: 1fr; }
   .question { min-height: 84px; }
 }
+
+.load-progress {
+  max-width: 340px;
+  margin: 14px auto 4px;
+  height: 14px;
+}
+
+.load-note {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 10px;
+}

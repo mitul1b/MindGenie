@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The game API reads the dataset shards from the filesystem at
+  // runtime; make sure they are traced into the serverless function.
+  outputFileTracingIncludes: {
+    "/api/game": ["./public/data/*.json"],
+  },
   async headers() {
     return [
       {

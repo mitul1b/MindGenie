@@ -1,6 +1,6 @@
 {
   "name": "mindgenie",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "description": "MindGenie (মনের জিন) - a bilingual guessing game with 200,000 famous real people and fictional characters",

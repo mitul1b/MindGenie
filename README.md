@@ -8,10 +8,38 @@ Think of a famous real person or fictional character — the genie asks question
   (তার মধ্যে **১০,০০০ বাংলাদেশি**) + **৭৫,০০০ কাল্পনিক চরিত্র**
   (anime/manga, movie/TV, cartoon, comics/superhero, game, বই)
 - খেলা শুরুতেই জিনের **প্রথম প্রশ্ন**: "তোমার চরিত্র কি বাস্তব মানুষ, নাকি কাল্পনিক?"
-  উত্তরের পর শুধু ওই pool-এর data load হয়; "জানি না" বললে দুটো মিলিয়ে খেলে
+  উত্তরের পর ওই pool-এই খেলা চলে; "জানি না" বললে দুটো মিলিয়ে খেলে
 - সর্বোচ্চ ৩০টা প্রশ্ন, ৫টা উত্তর: হ্যাঁ / সম্ভবত হ্যাঁ / জানি না / সম্ভবত না / না
 - ভুল অনুমান হলে খেলা চলতে থাকে; শেষে জিনকে নতুন বাস্তব/কাল্পনিক চরিত্র
   শেখানোও যায় (শেখা চরিত্র browser-এর localStorage-এ থাকে)
+
+## v5-তে যা বদলাল — server-side
+
+- **Data এখন server-এ, phone-এ নামে না।** আগে pool বাছলেই পুরো
+  dataset (বাস্তব ~৩০ MB / কাল্পনিক ~১০ MB JSON) mobile-এ download
+  হয়ে parse হতো — ধীর connection-এ loading screen-এ আটকে থাকত।
+  এখন client শুধু প্রশ্ন দেখে আর উত্তর পাঠায়: প্রতি উত্তরে একটা
+  ছোট্ট API call (`POST /api/game`, pool + উত্তরের history + reject
+  করা guess), server engine replay করে পরের প্রশ্ন/guess/candidates
+  ফেরত দেয়। Back button = history থেকে শেষ উত্তর বাদ দিয়ে আবার
+  call। শেখা চরিত্র (localStorage) request-এর সঙ্গে যায় (সর্বোচ্চ
+  ৫০টা), server merge করে নেয়।
+- **Server নকশা:** shard file আগের জায়গাতেই (`public/data/`),
+  server filesystem থেকে পড়ে (`lib/server-data.js`,
+  `outputFileTracingIncludes` দিয়ে function-এ fileগুলো নিশ্চিত করা)।
+  Prepared dataset warm instance-এ module cache-এ থাকে; replay
+  state cache থাকায় warm request সাধারণত ~০.১ সেকেন্ডের মধ্যে
+  উত্তর দেয়। Cold start-এ প্রথম call-এ dataset prepare হতে
+  কয়েক সেকেন্ড লাগতে পারে — home screen খুললেই background-এ
+  warm-up শুরু হয়ে যায়। প্রতি উত্তরে ১টা হালকা call বলে Vercel
+  Hobby ফ্রী সীমার মধ্যে আরামে থাকে।
+- **বাংলাদেশি তারকাদের overlay:** Mehazabien, Safa Kabir, Afran
+  Nisho, Shakib Khan, Pori Moni-সহ ২৬ জন বিখ্যাত বাংলাদেশির জন্য
+  হাতে-লেখা distinguishing attribute (মূলত টিভি নাটক/সিনেমা,
+  playback/লোক/রক গান) + fame floor — Wikidata-র sparse data-তে
+  একই branch-এর প্রতিদ্বন্দ্বীদের থেকে আলাদা করা সহজ হয়েছে।
+- Dataset, branch lock, জন্ম/যুগ cap, alias, ছবি — সব আগের মতোই।
+  Data shard অপরিবর্তিত, তাই push শুধু code file-এর।
 
 ## v4-তে যা বদলাল
 
